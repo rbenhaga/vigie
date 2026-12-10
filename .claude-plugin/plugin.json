@@ -1,0 +1,17 @@
+{
+  "name": "vigie",
+  "version": "0.1.0",
+  "description": "Shows what Claude takes up on your machine: memory, processes, open servers, temporary files. Vigie measures and deletes nothing.",
+  "author": { "name": "rbenhaga" },
+  "license": "MIT",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "language": {
+      "type": "string",
+      "title": "Language",
+      "description": "The language Vigie speaks: en for English, fr for French.",
+      "default": "en",
+      "options": ["en", "fr"]
+    }
+  }
+}
