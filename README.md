@@ -48,8 +48,9 @@ then **Add marketplace** with `rbenhaga/vigie`, then **Add plugin**.
 
 ## Language
 
-Vigie speaks English by default and French on request. Set the `language`
-option to `fr` when you install the mod, or later with:
+Vigie follows the language of the machine: French on a French machine, English
+everywhere else. To choose yourself, set the `language` option to `en` or `fr`
+when you install the mod, or later with:
 
 ```
 claude plugin configure vigie

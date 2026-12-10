@@ -41,9 +41,28 @@ const busy = atom(
   { shape: 'busy-1' },
 )
 
-// The mod speaks English or French, chosen in its `language` option.
+// The mod speaks English or French. Its `language` option names one, or
+// `auto` (the default) follows the language of the machine. Following the
+// machine also covers a copy of the mod loaded under another name, whose
+// stored option the engine does not find.
 type Lang = 'en' | 'fr'
 let lang: Lang = 'en'
+let choice: unknown = 'auto'
+
+const pickLang = (named?: string): Lang => {
+  if (choice === 'fr' || choice === 'en') return choice
+  if (named) return /^fr([_.@-]|$)/i.test(named) ? 'fr' : 'en'
+  try {
+    return /^fr\b/i.test(new Intl.DateTimeFormat().resolvedOptions().locale) ? 'fr' : 'en'
+  } catch {
+    return 'en'
+  }
+}
+
+// The language the environment names, as POSIX reads it: LC_ALL, then
+// LC_MESSAGES, then LANG. `C` and `POSIX` name none.
+const named = (...values: (string | undefined)[]): string | undefined =>
+  values.find(v => v && !/^(C|POSIX)(\.|$)/.test(v))
 
 const group = (n: number, sep: string): string =>
   String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, sep)
@@ -105,7 +124,7 @@ const EN = {
   noServer: 'No development server is open.',
   port: (n: number) => `Port ${n}`,
   toLookAt: 'Worth a look',
-  refresh: 'Refresh',
+  refresh: 'Refresh memory',
   measureDisk: 'Measure the disk',
   footer: 'Vigie measures without deleting anything.',
 }
@@ -169,7 +188,7 @@ const FR: typeof EN = {
   noServer: "Aucun serveur de développement n'est ouvert.",
   port: n => `Port ${n}`,
   toLookAt: 'À regarder',
-  refresh: 'Actualiser',
+  refresh: 'Actualiser la mémoire',
   measureDisk: 'Mesurer le disque',
   footer: 'Vigie mesure sans rien supprimer.',
 }
@@ -424,9 +443,13 @@ async function refresh(
 }
 
 export const register: Register = (on, options) => {
-  lang = (options as { language?: unknown } | undefined)?.language === 'fr' ? 'fr' : 'en'
+  choice = (options as { language?: unknown } | undefined)?.language
+  lang = pickLang()
 
   on('session.start', async ($, e, next) => {
+    lang = pickLang(
+      named(await $.env.get('LC_ALL'), await $.env.get('LC_MESSAGES'), await $.env.get('LANG')),
+    )
     await $.command.register({ name: 'vigie', description: t().command })
     $.clock.after(2_000, () => void refresh($, 'fast', false))
     $.clock.every(FAST_EVERY_MS, () => void refresh($, 'fast', false))

@@ -52,9 +52,37 @@ const out = (value: unknown) => ({
   },
 })
 
-test('/vigie answers and draws in English by default', async ($, on) => {
+test('/vigie follows the language of the machine when none is chosen', async ($, on) => {
+  let machine = ''
+  on('env.get', (_, e) => ({ value: e.name === 'LANG' ? machine : undefined }))
+  on('session.info', () => ({ value: { transcriptPath: '', platform: 'windows' } }))
+  on('command.register', () => ({ value: { command: 'vigie' } }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('ui.toast', () => ({ value: undefined }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('store.get', () => ({ value: undefined }))
+  on('store.set', () => ({ value: undefined }))
+  on('process.run', () => out(FAST))
+  on('clock.now', () => ({ value: 1_797_000_123_456 }))
+  on('clock.every', () => ({ value: undefined }))
+  on('clock.after', () => ({ value: undefined }))
+
+  const said: string[] = []
+  for (const locale of ['fr_CA.UTF-8', 'de_DE.UTF-8']) {
+    machine = locale
+    await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+    const ran = await $.command.run({ command: 'vigie', args: '' } as never)
+    said.push(String((ran as { text?: string }).text))
+  }
+
+  expect(said[0]).toContain('Claude en occupe 6,7 Go avec 101 processus.')
+  expect(said[1]).toContain('Claude uses 6.7 GB across 101 processes.')
+})
+
+test('/vigie answers and draws in English when asked', { options: { language: 'en' } }, async ($, on) => {
   const kept = new Map<string, unknown>()
   const toasts: string[] = []
+  on('env.get', () => ({ value: undefined }))
   on('session.info', () => ({ value: { transcriptPath: '', platform: 'windows' } }))
   on('command.register', () => ({ value: { command: 'vigie' } }))
   on('ui.open', () => ({ value: { isPlaced: true } }))
@@ -124,6 +152,7 @@ test('/vigie mesure, résume et dessine le panneau en français', { options: { l
   const modes: string[] = []
   const toasts: string[] = []
   const argvs: string[][] = []
+  on('env.get', () => ({ value: undefined }))
   on('session.info', () => ({ value: { transcriptPath: '', platform: 'linux' } }))
   on('command.register', () => ({ value: { command: 'vigie' } }))
   on('ui.open', () => ({ value: { isPlaced: true } }))
