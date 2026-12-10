@@ -1,5 +1,6 @@
 {
   "name": "vigie",
+  "description": "Vigie, a read-only mod that shows what Claude takes up on your machine.",
   "owner": { "name": "rbenhaga" },
   "plugins": [{ "name": "vigie", "source": "./" }]
 }
